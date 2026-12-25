@@ -1,0 +1,721 @@
+\documentclass[a4paper,12pt]{article}
+
+% -------------------------------------------------------
+%  PAKETLER
+% -------------------------------------------------------
+\usepackage[utf8]{inputenc}
+% \usepackage[turkish]{babel}   % Aktif etmek icin % isaretini kaldirin
+\usepackage[T1]{fontenc}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{longtable}
+\usepackage{geometry}
+\usepackage{fancyhdr}
+\usepackage{titlesec}
+\usepackage{hyperref}
+\usepackage{caption}
+\usepackage{xcolor}
+\usepackage{array}
+\usepackage{multirow}
+\usepackage{enumitem}
+\usepackage{float}
+\usepackage{parskip}
+\usepackage{subcaption}
+% -------------------------------------------------------
+%  SAYFA YAPISI
+% -------------------------------------------------------
+\geometry{a4paper, top=2.5cm, bottom=2.5cm, left=2.5cm, right=2.5cm}
+
+% Calibri benzeri sans-serif font
+\usepackage{helvet}
+\renewcommand{\familydefault}{\sfdefault}
+
+% XeLaTeX / LuaLaTeX icin Calibri:
+% \usepackage{fontspec}
+% \setmainfont{Calibri}
+
+% -------------------------------------------------------
+%  USTE/ALTBILGI
+% -------------------------------------------------------
+\pagestyle{fancy}
+\fancyhf{}
+\lhead{\includegraphics[height=1.2cm]{tobb_logo.png}}
+\rhead{\small ELE 495 -- 1. Gelisme Raporu}
+\cfoot{\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+\setlength{\headheight}{35pt}
+
+% -------------------------------------------------------
+%  BASLIK FORMATI
+% -------------------------------------------------------
+\titleformat{\section}{\large\bfseries}{\thesection.}{0.5em}{}
+\titleformat{\subsection}{\normalsize\bfseries}{\thesubsection.}{0.5em}{}
+\titleformat{\subsubsection}{\normalsize\itshape}{\thesubsubsection.}{0.5em}{}
+
+% -------------------------------------------------------
+%  GORSEL PLACEHOLDER MAKROSU
+% -------------------------------------------------------
+\newcommand{\figplaceholder}[2][7cm]{%
+  \begin{center}
+    \colorbox{gray!12}{%
+      \parbox[c][#1][c]{0.88\textwidth}{%
+        \centering\color{gray!60!black}%
+        \textit{#2}
+      }%
+    }%
+  \end{center}%
+}
+
+% -------------------------------------------------------
+%  BELGE BASLANGIÇ
+% -------------------------------------------------------
+\begin{document}
+\renewcommand{\contentsname}{İçindekiler}
+
+% =======================================================
+%  KAPAK SAYFASI
+% =======================================================
+\begin{titlepage}
+  \centering
+  \vspace*{0.8cm}
+
+  \includegraphics[width=4cm, keepaspectratio]{tobb_logo.png}\\[1.2cm]
+
+  {\Large\textbf{TOBB EKONOMİ VE TEKNOLOJİ ÜNİVERSİTESİ}}\\[0.4cm]
+  {\large\textbf{Elektrik-Elektronik Mühendisliği Bölümü}}\\[2.5cm]
+
+  {\LARGE\textbf{OTONOM BASKETBOL ROBOTU}}\\[1.2cm]
+  {\Large\textbf{ELE 495 -- Bitirme Projesi}}\\[0.4cm]
+  {\large\textbf{1. GELİŞME RAPORU}}\\[2.5cm]
+
+  \begin{tabular}{ll}
+    \textbf{Grup Numarası:}     & Grup 3 \\[4pt]
+    \textbf{Rapor Tarihi:}      & 26 Mayıs 2026 \\[4pt]
+    \textbf{Proje Dönemi:}      & 11 Mayıs -- 6 Temmuz 2026 (57 gün / 8 hafta) \\[4pt]
+    \textbf{Demo Tarihi:}       & 6 Temmuz 2026 \\[4pt]
+    \textbf{Danışman / Mentor:} & [Danışman Adı Soyadı] \\
+  \end{tabular}
+
+  \vspace{1.5cm}
+  \textbf{Proje Ekibi:}\\[6pt]
+  1. Arda Polat \hspace{1cm} -- \hspace{0.5cm} 231201078 \\
+  2. Ahmet Musab Sert -- \hspace{0.5cm} 231201079 \\
+  3. Ceren Çetin\hspace{2.4cm} -- \hspace{0.5cm} 221201063 \\
+  4. Mohammed Nihad Mahmood Mahmood -- 231210088
+
+  \vfill
+  {\small Yaz 2026 Dönemi}
+\end{titlepage}
+
+% =======================================================
+%  İÇİNDEKİLER
+% =======================================================
+\newpage
+\tableofcontents
+\newpage
+
+% =======================================================
+%  1. ÖZET
+% =======================================================
+\section{ÖZET}
+
+Bu rapor, ELE 495 Bitirme Projesi kapsamında Grup 3 tarafından geliştirilen Otonom
+Basketbol Robotu projesinin birinci gelişme raporudur. Projenin temel amacı; belirlenmiş
+bir saha üzerinde otonom hareket eden, zemin renk bölgelerini (zone) algılayan, atış
+pozisyonuna geçen, topu pota hedefine gönderen ve başarılı atışları otomatik olarak
+puanlayan düşük maliyetli, ESP32 tabanlı bir mobil robot sistemi tasarlamak ve
+gerçekleştirmektir.
+
+Robot sistemi; 4WD (dört tekerlekten tahrikli) mekanik platform, ESP32 ana kontrolcü,
+L298N motor sürücü devresi, TCS3200 renk sensörü, HC-SR04 ultrasonik mesafe sensörü,
+servo destekli top atış mekanizması, pota basket algılama modülü ve web tabanlı kullanıcı
+arayüzünden (UI) oluşmaktadır. ESP32 ana kontrolcü bir powerbank aracılığıyla 5V USB
+ile beslenmekte; dört adet DC motor ise seri bağlı 2× Li-ion pil üzerinden L298N motor
+sürücüsüne doğrudan güç sağlamaktadır. Pota algılama için sabit ışık kaynağı ile LM393
+fotodiyot sensörü kullanılacak olup top potadan geçtiğinde ışık kesilmesi ile basket sinyali
+üretilecektir. Skor bilgisi ikinci bir ESP32 modülü aracılığıyla ana kontrolcüye iletilecek ve
+web arayüzünde anlık olarak güncellenecektir.
+
+Rapor özelinde 11--24 Mayıs 2026 tarihleri arasında tamamlanan proje planlama ve
+WBS/Gantt aşamaları aktarılmakta; devam eden mekanik, elektronik, sensör ve yazılım
+çalışmalarının mevcut durumu sunulmaktadır. Proje 6 Temmuz 2026 demo tarihine yönelik
+15.000 TL bütçeyle (gerçekleşen: 14.500 TL) planlanmış olup 57 gün/8 haftalık
+zaman çizelgesine uygun ilerlenmektedir.
+
+% =======================================================
+%  2. LİTERATÜR ARAŞTIRMASI
+% =======================================================
+\section{LİTERATÜR ARAŞTIRMASI}
+
+\subsection{Otonom Mobil Robotlar}
+Otonom mobil robotlar, çevre algılama, konum belirleme ve karar verme yetenekleriyle
+insan müdahalesi olmaksızın belirli görevleri yerine getirebilen sistemlerdir \cite{1}.
+Düşük maliyetli mikrodenetleyici platformlarının gelişmesiyle özellikle eğitim amaçlı
+otonom robot uygulamaları son yıllarda hızla yaygınlaşmıştır.
+
+\subsection{Top Atan / Atışlı Robot Sistemleri}
+Literatürde top atan robot sistemleri; basketbol/top sporlarında robotik oyuncu sistemleri
+ve pnömatik veya servo güdümlü atış mekanizmaları olmak üzere iki kategoride
+incelenebilir. FIRA ve RoboCup gibi uluslararası yarışmalar, akıllı atışlı robot sistemleri
+üzerine yoğun araştırmaların yapılmasına zemin hazırlamıştır \cite{2}. Mevcut çalışmaların
+büyük çoğunluğu karmaşık görüntü işleme ve yüksek maliyetli donanımlar kullandığından
+eğitim amaçlı uygulanabilirliği kısıtlamaktadır.
+
+\subsection{4WD Robot Platformları}
+Dört tekerlekten tahrikli (4WD) robot platformları, arazi stabilizasyonu ve kompakt dönüş
+kabiliyetleri nedeniyle araştırma ve eğitim robotları için tercih edilen mekanik yapılardır
+\cite{3}. Diferansiyel sürüş mantığıyla hem ileri-geri hem de dönüş hareketleri kolaylıkla
+gerçekleştirilebilmektedir.
+
+\subsection{Renk ve Çizgi Algılama ile Bölge Tespiti}
+TCS3200 gibi renk sensörleri, zemin üzerindeki renkli bantları tanıyarak robotun konumsal
+olarak bölgelendirilmesinde yaygın biçimde kullanılmaktadır \cite{4}. Kalibrasyon
+prosedürlerinin uygulanması saha aydınlatma koşullarından kaynaklanan ölçüm
+sapmalarını minimize etmektedir.
+
+\subsection{Mesafe Algılama: Ultrasonik Sensörler}
+HC-SR04 ultrasonik sensörler, düşük maliyetleri ve geniş kullanım tabanları nedeniyle
+eğitim odaklı projelerde yaygın tercih olmaktadır \cite{5}. Bu projede HC-SR04 birincil
+mesafe algılama sensörü olarak kullanılmaktadır.
+
+\subsection{Pota Basket Algılama: Fotodiyot Sensörler}
+Beam-break (ışın kesme) yöntemi; karşılıklı konumlandırılmış verici-alıcı çiftiyle engel
+tespiti yapan basit ve güvenilir bir yaklaşımdır \cite{7}. LM393 karşılaştırıcı tabanlı
+fotodiyot sensörler bu projede tercih edilmiş olup görüntü işleme gerektirmeyen, gerçek
+zamanlı ve düşük maliyetli bir basket algılama çözümü sunmaktadır.
+
+\subsection{Web Arayüzlü ESP32 Kontrol Sistemleri}
+ESP32 mikrodenetleyicisi; yerleşik Wi-Fi/Bluetooth modülleri, dual-core işlemci mimarisi
+ve geniş GPIO kümesiyle gömülü IoT uygulamalarının vazgeçilmez platformlarından biri
+hâline gelmiştir \cite{8}. ESPAsyncWebServer kütüphanesi aracılığıyla herhangi bir
+tarayıcıdan erişilebilen gerçek zamanlı kullanıcı arayüzleri oluşturmak mümkündür.
+
+\subsection{Mevcut Sistemlerden Farkımız}
+Literatürdeki benzer sistemlerin büyük çoğunluğu yüksek çözünürlüklü kameralar,
+FPGA tabanlı görüntü işleme veya ROS altyapısı gibi maliyetli ve karmaşık bileşenler
+kullanmaktadır. Geliştirilen Otonom Basketbol Robotu ise şu özgün nitelikleriyle öne
+çıkmaktadır:
+
+\begin{enumerate}[label=(\roman*)]
+  \item Tüm sistem tek bir ESP32 ekosistemi üzerinde çalışmakta olup ek bilgisayar gerekmemektedir.
+  \item TCS3200 renk sensörü tabanlı zone algılama ile araç üstü skor hesaplama entegre edilmiştir.
+  \item Pota üzerinde bağımsız bir ESP32 modülü basket olayını anlık tespit etmektedir.
+  \item Web tabanlı kullanıcı arayüzü herhangi bir cihazdan erişime olanak tanımaktadır.
+  \item Toplam maliyet, endüstriyel çözümlerin yalnızca küçük bir kesrini oluşturacak şekilde tasarlanmıştır.
+\end{enumerate}
+
+% =======================================================
+%  3. YÖNTEM
+% =======================================================
+\section{YÖNTEM}
+
+Bu bölümde Otonom Basketbol Robotu'nun sistem mimarisi, mekanik tasarımı, elektronik
+yapısı, sensör sistemi, yazılım altyapısı ve çalışma senaryosu ayrıntılı biçimde ele
+alınmaktadır.
+
+\subsection{Sistem Genel Mimarisi}
+
+Otonom Basketbol Robotu; mekanik, elektronik, sensör ve yazılım katmanlarının
+entegrasyonuyla oluşan çok bileşenli bir sistemdir. Şekil~\ref{fig:blok} gösterildiği
+üzere sistem, ana ESP32 kontrolcüsü etrafında şekillenmiş olup tüm periferik birimler bu
+merkezi işlemci üzerinden yönetilmektedir. Pota algılama görevi ise sistem bütünlüğünü
+korumak adına ayrı bir ESP32 modülüne devredilmiş; iki mikrodenetleyici arasında
+Wi-Fi/UART iletişim köprüsü kurulmuştur.
+
+Sistemde iki bağımsız güç kaynağı kullanılmaktadır: Ana ESP32, bir powerbank aracılığıyla
+5V USB üzerinden beslenmektedir. Dört adet DC motoru süren L298N motor sürücüsü ise
+seri bağlı iki adet Li-ion pil (2S, yaklaşık 7.4--8.4V) ile doğrudan beslenmektedir.
+
+Sistemin ana bileşenleri şunlardır: 4WD alüminyum şasi, ESP32 ana kontrolcü,
+L298N motor sürücü, 2× Li-ion pil, powerbank, TCS3200 renk sensörü, HC-SR04 ultrasonik
+mesafe sensörü, MG996R servo motoru, LM393 fotodiyot sensörü ve pota ESP32 modülü.
+
+\begin{figure}[H]
+  \centering
+  % Dosya adını ve uzantısını kendi görseline göre değiştirmelisin (örn: diyagram.jpg)
+  \includegraphics[width=0.8\textwidth]{blok_diyagram.png} 
+  \caption{Otonom Basketbol Robotu Sistem Blok Diyagramı}
+  \label{fig:blok}
+\end{figure}
+
+\subsection{Mekanik Tasarım}
+
+Robotun mekanik iskeletini 4WD alüminyum şasi oluşturmaktadır. Bu yapıda dört adet DC
+reduktörlü motor, her tekerlekten bağımsız güç aktarımı sağlayarak diferansiyel sürüş
+prensibine göre çalışmaktadır. Şasi üzerine ESP32 kontrol kartı, L298N motor sürücü,
+powerbank ve Li-ion piller montaj plakasına yerleştirilmektedir.
+
+Top atış mekanizması, pinpon topunu belirli bir açı ve güçle potaya yönlendirmek üzere
+tasarlanmış MG996R servo destekli bir mancınık yapısıdır. Atış açısı ve kuvvetinin
+yazılımsal olarak ayarlanabilmesi hedeflenmektedir. Pota yapısı standart plastik huni ve
+tutturucu saclardan oluşmakta; alt boğaz kısmına LM393 fotodiyot sensör çifti
+yerleştirilmektedir. Robot taban alanı en fazla 30×30 cm olarak planlanmaktadır.
+
+\begin{figure}[H]
+  \centering
+  % Dosya adını ve uzantısını kendi görseline göre değiştirmelisin (örn: sasi_yerlesim.png)
+  \includegraphics[width=0.8\textwidth]{mekanik.png}
+  \caption{4WD Robot Şasisi ve Mekanik Yerleşim Planı}
+  \label{fig:sasi}
+\end{figure}
+
+\subsection{Elektronik Sistem}
+
+Elektronik sistemin merkezi bileşeni, 240 MHz dual-core Xtensa LX6 işlemciye, entegre
+Wi-Fi/Bluetooth modülüne ve 36 GPIO pinine sahip ESP32 mikrodenetleyicisidir \cite{8}.
+Ana ESP32 üzerinde çalışan firmware; motor kontrolü, sensör okuması, web sunucu
+yönetimi ve skor hesaplama görevlerini FreeRTOS altında eş zamanlı olarak yürütmektedir.
+
+Motor sürücü olarak L298N çift H-köprü entegresi kullanılmaktadır. 4 adet DC motor,
+iki kanal üzerinden sürülmektedir; sol iki motor A kanalına, sağ iki motor B kanalına
+bağlanmıştır. IN1--IN4 pin sinyalleri ESP32'den sağlanmakta, motor hız kontrolü PWM ile
+gerçekleştirilmektedir. L298N motor voltajı (VM) doğrudan 2× Li-ion pilden (7.4--8.4V)
+temin edilmekte; ESP32 ise bir powerbank üzerinden 5V USB ile beslenmektedir.
+
+\begin{figure}[H]
+  \centering
+  % Dosya adını ve uzantısını kendi görseline göre değiştirmelisin (örn: sasi_yerlesim.png)
+  \includegraphics[width=0.8\textwidth]{elektronik_yerlesim.png}
+  \caption{Güç Dağıtımı ve Elektronik Bağlantı Fotoğrafı}
+  \label{fig:sasi}
+\end{figure}
+
+\subsection{Sensör Sistemi}
+
+\textbf{Renk Sensörü (TCS3200):} Robot alt kısmına zemine bakacak şekilde monte edilen
+TCS3200, kırmızı, yeşil ve mavi renk kanallarından elde edilen veriyi GPIO üzerinden
+ESP32'ye aktarır. Zemin rengi analiz edilerek hangi puanlama bölgesinde
+(Kırmızı = 3 puan, Mavi = 2 puan) durulduğu belirlenir.
+
+\textbf{Mesafe Sensörü (HC-SR04):} Ultrasonik prensiple çalışan HC-SR04, pota hedefine
+olan uzaklığı ölçmek amacıyla robotun ön kısmına yerleştirilmiştir. Trig ve Echo
+pinleriyle ESP32 GPIO üzerinden iletişim kurmaktadır \cite{5}.
+
+\textbf{Pota Basket Algılama (LM393 Fotodiyot):} Pota hunisinin alt boğazına sabit bir
+LED/IR verici ve karşısına LM393 fotodiyot alıcı yerleştirilmektedir. Top potadan
+geçtiğinde ışık yolu kesilmekte, sensör dijital çıkışı LOW'a düşmekte ve bu sinyal
+Pota ESP32 modülü tarafından yakalanmaktadır. Bu yaklaşım, görüntü işleme
+gerektirmeyen gerçek zamanlı ve düşük maliyetli bir çözüm sunmaktadır \cite{7}.
+
+\begin{figure}[H]
+  \centering
+  \figplaceholder[6.5cm]{%
+    \textbf{Şekil 3.4 -- Pota Basket Algılama Devresi ve Yerleşim Şeması}\\[6pt]
+    LED verici -- huni boğazı -- LM393 fotodiyot alıcı --\\
+    ESP32 GPIO bağlantısını gösteren şema buraya eklenecektir.
+  }
+  \caption{Pota Basket Algılama Devresi ve Yerleşim Şeması}
+  \label{fig:lm393}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  % Bütçe dağılım grafiğinin veya onaylı bütçe tablosu görselinin adını yazmalısın (örn: butce_maliyet_grafigi.png)
+  \includegraphics[width=0.85\textwidth]{sensor_yerlesim.png}
+  \caption{Robot Sensör Yerleşim Planı}
+  \label{fig:sensor}
+\end{figure}
+
+\subsection{Yazılım ve Kullanıcı Arayüzü}
+
+Ana ESP32 üzerinde çalışan firmware, FreeRTOS tabanlı görev yönetimi ile motor kontrolü, sensör okuma, web sunucu ve skor hesaplama süreçlerini paralel olarak yürütür. Web tabanlı kullanıcı arayüzü, ESPAsyncWebServer kütüphanesi kullanılarak ESP32 üzerinde barındırılmaktadır; kullanıcı herhangi bir cihazın tarayıcısından Wi-Fi üzerinden bu arayüze erişebilmektedir \cite{9}.
+
+Sistemin temel çalışma senaryosu tamamen insan müdahalesiz (otonom) operasyona dayalı olsa da, kullanıcı arayüzüne entegre bir manuel kontrol mekanizmasının eklenmesi operasyonel verimlilik, kalibrasyon ve iş güvenliği açısından kritik bir zorunluluktur. Geliştirilen sistemde otonom kontrolün yanı sıra manuel müdahale yeteneğinin bulunmasının temel gerekçeleri şunlardır:
+\begin{itemize}
+    \item \textbf{Sistem Kalibrasyonu ve İteratif Testler:} Sensörlerin (zemin renk algılama ve mesafe ölçümü) gerçek saha koşullarındaki sınır (threshold) değerlerinin doğru tespit edilmesi ve motor PID katsayılarının optimize edilmesi aşamalarında, robotun manuel olarak yönlendirilmesi test süreçlerini önemli ölçüde hızlandırmaktadır.
+    \item \textbf{Acil Durum ve Hata Yönetimi (Emergency Override):} Otonom navigasyon esnasında beklenmeyen bir çevresel etki (örneğin harici ışık parazitleri nedeniyle renk sensörünün sapması) sonucu oluşabilecek algoritmik kilitlenmelerde, mekanik donanımın fiziksel zarar görmesini engellemek adına operatörün kontrolü anlık olarak devralabilmesi gerekir.
+    \item \textbf{Alt Sistemlerin Bağımsız Doğrulanması:} Sürüş mekanizmasından bağımsız olarak yalnızca top atış mekanizmasının fırlatma açısı ve kuvvet testlerinin gerçekleştirilmesi, huni boğazındaki LM393 basket algılama sensörünün kalibrasyonu ancak manuel arayüz sekmelerinden gönderilen anlık tetikleme komutlarıyla mümkündür.
+\end{itemize}
+
+\textbf{Puanlama mantığı:} Renk sensörü kırmızı bölgeyi algıladığında robot 3 puan bölgesindedir; mavi bölgede 2 puan kazanılır. Pota ESP32 modülü, LM393 sensöründen aldığı sinyal değişimini algıladığında ana ESP32'ye ``basket oldu'' mesajını Wi-Fi üzerinden iletir. Ana ESP32, mevcut zone değerine göre toplam skoru artırır ve web arayüzünü günceller. 
+
+Sistem verileri, anlık telemetri takibi ve kullanıcı etkileşim araçları, Şekil \ref{fig:web_ui_autonomous}'de gösterilen \textit{Otonom Mod Kontrol Paneli} ve Şekil \ref{fig:web_ui_manual}'de sunulan \textit{Manuel Kontrol Sekmesi} olmak üzere iki bağımsız görsel arayüz bileşeni üzerinden izlenip yönetilmektedir.
+
+\begin{figure}[H]
+  \centering
+  % Otonom mod görselinin adını ve uzantısını buraya yazmalısın
+  \includegraphics[width=0.85\textwidth]{otonom_ui.png}
+  \caption{Otonom Sürüş Takibi, Telemetri Verileri ve Anlık Skor Gösterge Paneli}
+  \label{fig:web_ui_autonomous}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  % Manuel mod görselinin adını ve uzantısını buraya yazmalısın
+  \includegraphics[width=0.85\textwidth]{manuel_ui.png}
+  \caption{Sanal Joystick, Hareket Butonları ve Atış Tetikleme Sistemini İçeren Manuel Kontrol Arayüzü}
+  \label{fig:web_ui_manual}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  % Dosya adını ve uzantısını kendi görseline göre değiştirmelisin (örn: yazilim_akis_diyagrami.png)
+  \includegraphics[width=0.8\textwidth]{yazilim.png}
+  \caption{Yazılım Ana Döngüsü Akış Diyagramı}
+  \label{fig:yazilim_akis}
+\end{figure}
+
+\subsection{Çalışma Senaryosu}
+
+Sistemin adım adım çalışma senaryosu aşağıda tanımlanmıştır:
+
+\begin{enumerate}
+  \item Robot sahanın başlangıç noktasından hareket eder; L298N üzerinden PWM sinyalleriyle motorlar kontrol edilir.
+  \item TCS3200 renk sensörü zemin rengini sürekli örnekler; kırmızı veya mavi bölge tespitinde robot durur ve zone bilgisini kaydeder.
+  \item HC-SR04 ultrasonik sensör pota hedefine olan uzaklığı ölçer; robot atış pozisyonuna hizalanır.
+  \item MG996R servo motoru ile atış mekanizması tetiklenir; pinpon topu hedefe doğru fırlatılır.
+  \item Top potadan geçerse huni boğazındaki LM393 fotodiyot sensörü ışık yolunun kesildiğini algılar.
+  \item Pota ESP32 modülü ``basket oldu'' sinyalini ana ESP32'ye WiFi üzerinden iletir .
+  \item Ana ESP32, mevcut zone rengine göre skoru günceller: Kırmızı bölge \textbf{+3}, Mavi bölge \textbf{+2}.
+  \item Web arayüzü anlık toplam skoru yansıtır; robot bir sonraki atış döngüsüne hazır hâle gelir.
+\end{enumerate}
+
+\subsection{Proje Gereksinimleri}
+
+Tablo~\ref{tab:gereksinimler}'de projenin işlevsel ve işlevsel olmayan gereksinimleri
+özetlenmektedir.
+
+\begin{table}[H]
+\centering
+\caption{Proje Gereksinim Tablosu}
+\label{tab:gereksinimler}
+\begin{tabularx}{\textwidth}{|c|l|X|l|}
+\hline
+\textbf{No} & \textbf{Gereksinim} & \textbf{Açıklama} & \textbf{Öncelik} \\ \hline
+R1 & Otonom Hareket       & Robot insan müdahalesi olmaksızın saha içinde hareket edebilmeli. & Kritik \\ \hline
+R2 & Zone Algılama        & Kırmızı ve mavi zemin bölgeleri TCS3200 ile ayırt edilebilmeli. & Kritik \\ \hline
+R3 & Atış Yapabilme       & MG996R servo ile top pota yönünde fırlatılabilmeli. & Kritik \\ \hline
+R4 & Pota Algılama        & LM393 fotodiyot ile top geçişi algılanmalı; hata oranı $\leq$\%5. & Kritik \\ \hline
+R5 & Skor Hesaplama       & Zone rengine göre otomatik puan eklenmeli (K:3, M:2). & Kritik \\ \hline
+R6 & UI Gösterimi         & Anlık skor web arayüzünde görüntülenmeli. & Yüksek \\ \hline
+R7 & Güç Güvenliği        & Powerbank ve Li-ion pil devresi güvenli çalışma koşullarını sağlamalı. & Yüksek \\ \hline
+R8 & Mekanik Stabilite    & Robot hareketi sırasında devrilmemeli; atış kuvvetlerine dayanmalı. & Orta \\ \hline
+R9 & Test Edilebilirlik   & Her alt sistem bağımsız olarak test edilebilir şekilde tasarlanmalı. & Orta \\ \hline
+\end{tabularx}
+\end{table}
+
+\subsection{Projeden Kazanımlar}
+
+Bu proje; donanım, sensör, yazılım ve sistem entegrasyonu boyutlarında çok sayıda
+mühendislik kazanımı sunmaktadır. Donanım katmanında ESP32 programlama, L298N motor
+sürücü entegrasyonu ve güç elektroniği deneyimi kazanılacaktır. Sensör katmanında
+TCS3200, HC-SR04 ve LM393 sensörlerinin gerçek koşullarda kalibrasyonu
+öğrenilecektir. Yazılım katmanında FreeRTOS ile gerçek zamanlı görev yönetimi,
+web sunucu programlama ve iki ESP32 arasında Wi-Fi haberleşmesi ele
+alınacaktır. Bunların yanı sıra mekanik-elektronik-yazılım entegrasyonu, proje yönetimi
+(WBS, Gantt, bütçe takibi) ve takım çalışması becerileri de pekiştirilecektir.
+
+% =======================================================
+%  4. BÜTÇE
+% =======================================================
+\section{BÜTÇE}
+
+Planlanan toplam maliyet 15.000 TL, raporlama tarihi itibarıyla gerçekleşen maliyet
+14.500 TL olarak kaydedilmiştir.
+
+\begin{table}[H]
+\centering
+\caption{Proje Bütçe Tablosu}
+\label{tab:butce}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{|l|l|c|r|r|l|}
+\hline
+\textbf{Malzeme Adı} & \textbf{Kullanım Amacı} & \textbf{Adet} & \textbf{Birim (TL)} & \textbf{Toplam (TL)} & \textbf{Durum} \\ \hline
+4WD Alüminyum Şasi Kiti    & Mekanik platform         & 1 & 1.200 & 1.200 & Alındı   \\ \hline
+DC Reduktörlü Motor (6V)   & 4WD tahrik sistemi       & 4 &   120 &   480 & Alındı   \\ \hline
+ESP32 Geliştirme Kartı     & Ana kontrolcü (×2)       & 2 &   350 &   700 & Alındı   \\ \hline
+L298N Motor Sürücü         & Motor hız/yön kontrolü   & 1 &   150 &   150 & Alındı   \\ \hline
+2× Li-ion Pil (18650, 2S)  & L298N motor gücü         & 2 &   250 &   500 & Alındı   \\ \hline
+Powerbank                  & ESP32 güç kaynağı (5V)   & 1 &   350 &   350 & Alındı   \\ \hline
+Gerilim Regülatörü (5V/3A) & Sensör güç regülasyonu   & 2 &    90 &   180 & Alındı   \\ \hline
+TCS3200 Renk Sensörü       & Zone renk algılama       & 1 &   200 &   200 & Alındı   \\ \hline
+HC-SR04 Ultrasonik Sensör  & Mesafe ölçümü            & 2 &    80 &   160 & Alındı   \\ \hline
+LM393 Fotodiyot Modülü     & Basket algılama          & 2 &    60 &   120 & Alındı   \\ \hline
+Servo Motor (MG996R)       & Atış mekanizması         & 2 &   380 &   760 & Alındı   \\ \hline
+Plastik Huni ve Montaj     & Pota yapısı              & 1 &   150 &   150 & Alındı   \\ \hline
+PCB/Protoboard ve Kablo    & Devre montajı            & 1 &   500 &   500 & Alındı   \\ \hline
+Alüminyum Profil ve Vidalar& Yapısal montaj           & 1 &   350 &   350 & Alındı   \\ \hline
+Pinpon Topları             & Atış nesnesi             & 20 &   10 &   200 & Alındı   \\ \hline
+Diğer Sarf Malzemeleri     & Lehim, shrink, konnektör & -- &    -- &   * & Devam  \\ \hline
+\multicolumn{4}{|r|}{\textbf{Gerçekleşen Toplam}} & \textbf{6.000 TL} & Planlanan: 15.000 TL \\ \hline
+\end{tabular}%
+}
+\end{table}
+{\small * Diğer sarf malzemelerin güncel piyasa değeri eklenecektir.}
+
+% =======================================================
+%  5. PROJE PLANI: WBS VE GANTT CHART
+% =======================================================
+\section{PROJE PLANI: WBS VE GANTT CHART}
+
+Bu bölüm değerlendirmenin en ağırlıklı kısmını oluşturmakta olup WBS diyagramı,
+iş paketi açıklamaları, tamamlanma yüzdeleri, kritik aktiviteler ve Gantt Chart
+detaylarını kapsamaktadır.
+
+\subsection{WBS Diyagramı}
+
+Proje ana paketi altında 6 ana iş paketi ve bu paketlere bağlı 13 alt iş paketi
+tanımlanmıştır. Tam boyutlu WBS diyagramı Ek-A'da yer almaktadır.
+
+\begin{figure}[H]
+  \centering
+  % Dosya adını ve uzantısını kendi görseline göre değiştirmelisin (örn: wbs_diyagrami.png)
+  \includegraphics[width=\textwidth]{wbs.png}
+  \caption{Otonom Basketbol Robotu WBS Diyagramı}
+  \label{fig:wbs}
+\end{figure}
+
+\subsection{WBS İş Paketi Açıklamaları}
+
+\begin{table}[H]
+\centering
+\caption{WBS Ana İş Paketleri Özet Tablosu}
+\label{tab:wbs_ana}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{|c|l|l|c|r|l|l|c|}
+\hline
+\textbf{Kod} & \textbf{Paket Adı} & \textbf{Tarih Aralığı} & \textbf{Süre} & \textbf{Maliyet} & \textbf{Sorumlu} & \textbf{Durum} & \textbf{Tamam. \%} \\ \hline
+1 & Proje Planlama ve WBS/Gantt     & 11--24 Mayıs 2026         & 14 gün & 0 TL      & Ahmet  & Bitti  & 100\% \\ \hline
+2 & Mekanik Sistem ve Atış Mek.     & 18 Mayıs -- 21 Haz. 2026  & 35 gün & 4.500 TL  & Nihat  & Devam  & $\sim$25\% \\ \hline
+3 & Elektronik ve Güç Sistemi       & 18 Mayıs -- 24 Haz. 2026  & 38 gün & 4.000 TL  & Ahmet  & Devam  & $\sim$20\% \\ \hline
+4 & Sensör ve Algılama Sistemi      & 01--28 Haz. 2026           & 28 gün & 2.500 TL  & Ahmet  & Devam  & $\sim$10\% \\ \hline
+5 & Yazılım ve Otonom Kontrol       & 25 Mayıs -- 30 Haz. 2026  & 37 gün & 0 TL      & Arda   & Devam  & $\sim$10\% \\ \hline
+6 & Entegrasyon, Test ve Raporlama  & 22 Haz. -- 6 Tem. 2026    & 15 gün & 2.000 TL  & Ceren  & Devam  & $\sim$5\% \\ \hline
+\end{tabular}%
+}
+\end{table}
+
+\begin{table}[H]
+\centering
+\caption{WBS Alt İş Paketleri Detay Tablosu}
+\label{tab:wbs_alt}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{|c|l|l|c|l|l|c|}
+\hline
+\textbf{Kod} & \textbf{Alt Paket Adı} & \textbf{Tarih Aralığı} & \textbf{Süre} & \textbf{Sorumlu} & \textbf{Durum} & \textbf{Tamam. \%} \\ \hline
+1.1 & Gereksinim Analizi ve Sistem Tasarımı   & 11--17 Mayıs 2026         & 7 gün  & Ahmet         & Bitti  & 100\% \\ \hline
+1.2 & WBS, Gantt ve Proje Planı Hazırlığı     & 18--24 Mayıs 2026         & 7 gün  & Ahmet         & Bitti  & 100\% \\ \hline
+2.1 & Şase ve 4WD Platform Montajı            & 18 Mayıs -- 07 Haz. 2026  & 21 gün & Nihat         & Devam  & $\sim$30\% \\ \hline
+2.2 & Atış Mek. (v2) ve Pota Kurulumu         & 08--21 Haz. 2026          & 14 gün & Nihat         & Devam  & $\sim$5\% \\ \hline
+3.1 & Malzeme Temini ve Bütçe Takibi          & 18 Mayıs -- 21 Haz. 2026  & 35 gün & Ahmet         & Devam  & $\sim$60\% \\ \hline
+3.2 & Güç Dağıtımı ve Bağlantı Devresi       & 25 Mayıs -- 07 Haz. 2026  & 14 gün & Ahmet         & Devam  & $\sim$20\% \\ \hline
+3.3 & İşlemci, L298N ve Geri Besleme Bağl.   & 08--24 Haz. 2026          & 17 gün & Ahmet         & Devam  & $\sim$5\% \\ \hline
+4.1 & Mesafe, Renk ve Çizgi Sensör Entegr.   & 18 Mayıs -- 14 Haz. 2026  & 14 gün & Ahmet + Arda  & Devam  & $\sim$15\% \\ \hline
+4.2 & Hedef Doğrulama ve Skor Algılama        & 15--28 Haz. 2026          & 14 gün & Nihat + Ceren & Devam  & $\sim$5\% \\ \hline
+5.1 & Otonom Navigasyon ve Hareket Kontrolü   & 25 Mayıs -- 14 Haz. 2026  & 21 gün & Arda          & Devam  & $\sim$10\% \\ \hline
+5.2 & Atış Algoritması ve Web UI              & 15--30 Haz. 2026          & 16 gün & Arda          & Devam  & $\sim$0\% \\ \hline
+6.1 & Sistem Entegrasyonu ve Saha Testleri    & 22--30 Haz. 2026          & 9 gün  & Ceren + Arda  & Devam  & $\sim$0\% \\ \hline
+6.2 & Dokümantasyon, Rapor ve Demo Hazırlığı  & 01--06 Tem. 2026          & 6 gün  & Ceren         & Devam  & $\sim$0\% \\ \hline
+\end{tabular}%
+}
+\end{table}
+
+\subsection{Tamamlanan ve Devam Eden İşler}
+
+Raporlama tarihi olan 26 Mayıs 2026 itibarıyla \textbf{1.1} (Gereksinim Analizi) ve
+\textbf{1.2} (WBS/Gantt Hazırlığı) iş paketleri başarıyla tamamlanmıştır. Devam eden
+öncelikli iş paketleri Tablo~\ref{tab:devam}'da özetlenmektedir.
+
+\begin{table}[H]
+\centering
+\caption{Devam Eden Kritik İş Paketleri}
+\label{tab:devam}
+\begin{tabularx}{\textwidth}{|c|l|l|X|l|}
+\hline
+\textbf{Kod} & \textbf{Paket Adı} & \textbf{Bitiş} & \textbf{Risk / Bağımlılık} & \textbf{Sonraki Adım} \\ \hline
+2.1 & Şase ve 4WD Montajı   & 07 Haz. & Malzeme temin gecikmesi   & Motor \& şasi testleri \\ \hline
+3.1 & Malzeme Temini        & 21 Haz. & Tedarik zinciri           & Tedarikçi takibi \\ \hline
+3.2 & Güç Dağıtım Devresi   & 07 Haz. & Li-ion güvenlik testi     & Devre doğrulama \\ \hline
+4.1 & Sensör Entegrasyonu   & 14 Haz. & 3.2'ye bağımlı            & I2C/GPIO kalibrasyon \\ \hline
+5.1 & Navigasyon Yazılımı   & 14 Haz. & Donanıma bağımlı          & Motor PWM testleri \\ \hline
+\end{tabularx}
+\end{table}
+
+\subsection{Kritik Aktiviteler}
+
+\textbf{Atış Mekanizması (2.2):} Servo kalibrasyonu doğrudan skor sistemini etkilemekte;
+demoda çalışır olması zorunludur.
+
+\textbf{Güç Dağıtım Devresi (3.2):} Powerbank ve Li-ion pil devresi, tüm elektronik
+sistemlerin güvenli çalışmasının ön koşuludur. Bu paket tamamlanmadan sensör ve motor
+testleri başlatılamaz.
+
+\textbf{Sensör Entegrasyonu (4.1--4.2):} TCS3200 zone tespiti ve LM393 basket algılama,
+yazılım görevlerinin önemli bir kısmını beslemektedir.
+
+\textbf{Sistem Entegrasyonu (6.1):} Demo öncesi son kontrol penceresi yalnızca 9 günlük
+tampon süreye sahiptir.
+
+\subsection{Gantt Chart}
+
+Gantt Chart, 11 Mayıs 2026 -- 6 Temmuz 2026 arasındaki 57 günlük süreyi günlük zaman
+ölçeğinde göstermektedir. Tam boyutlu Gantt Chart Ek-B'de sunulmaktadır.
+
+\begin{figure}[H]
+  \centering
+  % Dosya adını ve uzantısını kendi görseline göre değiştirmelisin (örn: gantt_chart.png)
+  \includegraphics[width=\textwidth]{gannt.png}
+  \caption{Otonom Basketbol Robotu Gantt Chart}
+  \label{fig:gantt}
+\end{figure}
+
+% =======================================================
+%  6. SONUÇ VE SONRAKİ ADIMLAR
+% =======================================================
+\section{SONUÇ VE SONRAKİ ADIMLAR}
+
+Bu birinci gelişme raporu; Otonom Basketbol Robotu projesinde gerçekleştirilen ilk iki iş
+paketinin başarıyla tamamlandığını ve devam eden beş ana paketin planlanan takvime
+uygun ilerlediğini ortaya koymaktadır. Sistem mimarisi, mekanik tasarım konsepti,
+elektronik yapı, sensör seçimleri ve yazılım altyapısı ayrıntılandırılmıştır.
+
+\subsection{Sonraki Adımlar}
+
+\begin{itemize}
+  \item 4WD şasi mekanik montajının tamamlanması ve motor testleri (Paket 2.1).
+  \item L298N güç dağıtım devresinin kurulumu ve Li-ion pil güvenlik testleri (Paket 3.2).
+  \item TCS3200 renk sensörü kalibrasyonu ve zone algılama doğrulaması (Paket 4.1).
+  \item LM393 fotodiyot pota algılama devresinin kurulumu ve testi (Paket 4.2).
+  \item İki ESP32 arasında Wi-Fi/UART skor haberleşmesinin test edilmesi.
+  \item Otonom navigasyon PWM kontrol yazılımının geliştirilmesi (Paket 5.1).
+  \item Web UI skor gösterim sisteminin entegrasyonu (Paket 5.2).
+  \item Saha testleri, sistem entegrasyonu ve demo hazırlığı (Paketler 6.1--6.2).
+\end{itemize}
+
+\subsection{Risk Değerlendirmesi}
+
+\begin{table}[H]
+\centering
+\caption{Risk Tablosu ve Azaltma Stratejileri}
+\label{tab:risk}
+\begin{tabularx}{\textwidth}{|l|c|c|X|}
+\hline
+\textbf{Risk} & \textbf{Olasılık} & \textbf{Etki} & \textbf{Azaltma Stratejisi} \\ \hline
+Malzeme temin gecikmesi           & Orta   & Yüksek & Paralel sipariş ve erken temin. \\ \hline
+Atış hassasiyetinin yetersiz kalması & Orta & Yüksek & Servo açısı yazılımsal olarak ayarlanabilir yapı. \\ \hline
+Li-ion pil güvenlik sorunu        & Düşük  & Yüksek & Güvenli saklama ve şarj prosedürleri. \\ \hline
+Sensör kalibrasyonu hatası        & Orta   & Orta   & Kapalı ortam testi, referans ölçüm karşılaştırması. \\ \hline
+ESP32 arası haberleşme gecikmesi  & Düşük  & Orta   & UART yedek kanal; zaman damgası doğrulama. \\ \hline
+Zaman kısıtı / yetersiz test      & Orta   & Yüksek & Alt sistem testlerinin paralel yürütülmesi. \\ \hline
+\end{tabularx}
+\end{table}
+
+% =======================================================
+%  7. KAYNAKÇA
+% =======================================================
+\section{KAYNAKÇA}
+
+\begin{thebibliography}{99}
+
+\bibitem{1} Siegwart, R., Nourbakhsh, I. R., \& Scaramuzza, D. (2011).
+  \textit{Introduction to Autonomous Mobile Robots} (2. baskı). MIT Press.
+
+\bibitem{2} Kitano, H., \& Asada, M. (1998). The RoboCup humanoid challenge as the
+  millennium challenge for advanced robotics. \textit{Advanced Robotics}, 13(8), 723--736.
+
+\bibitem{3} Campion, G., Bastin, G., \& D'Andrea-Novel, B. (1996). Structural properties
+  and classification of kinematic and dynamic models of wheeled mobile robots.
+  \textit{IEEE Transactions on Robotics and Automation}, 12(1), 47--62.
+
+\bibitem{4} Taos (now ams). (2009). \textit{TCS3200 Programmable Color Light-to-Frequency
+  Converter} [Datasheet]. ams-OSRAM AG. \url{https://ams.com/tcs3200}
+
+\bibitem{5} Cytron Technologies. (2014). \textit{HC-SR04 Ultrasonic Ranging Module User
+  Guide}. \url{https://www.cytron.io}
+
+\bibitem{6} STMicroelectronics. (2016). \textit{VL53L0X: World Smallest Time-of-Flight
+  Ranging and Gesture Detection Sensor} [Veri sayfası]. STMicroelectronics.
+
+\bibitem{7} Koester, D., \& Shen, W. M. (2006). A modular robotic approach to robot
+  soccer. \textit{Proceedings of IEEE ICRA}, 1--6.
+
+\bibitem{8} Espressif Systems. (2022). \textit{ESP32 Technical Reference Manual (v5.0)}.
+  Espressif Systems. \url{https://www.espressif.com}
+
+\bibitem{9} Arduino Community \& Espressif. (2021). \textit{ESPAsyncWebServer Library
+  Documentation}. GitHub. \url{https://github.com/me-no-dev/ESPAsyncWebServer}
+
+\bibitem{10} Nise, N. S. (2015). \textit{Control Systems Engineering} (7. baskı). Wiley.
+
+\end{thebibliography}
+
+% =======================================================
+%  8. EKLER
+% =======================================================
+\newpage
+\section*{EKLER}
+\addcontentsline{toc}{section}{EKLER}
+
+
+\subsection*{Ek-A: WBS Diyagramı (Tam Sayfa, Yüksek Çözünürlüklü)}
+
+\begin{figure}[H]
+  \centering
+  % Yüksek çözünürlüklü tam sayfa WBS görselinin adı (örn: wbs_tam_sayfa.png)
+  \includegraphics[width=\textwidth]{wbs.png}
+  \caption{Otonom Basketbol Robotu Detaylı İş Kırılım Ağacı (WBS) Diyagramı}
+  \label{fig:ek_wbs}
+\end{figure}
+
+\subsection*{Ek-B: Gantt Chart (Tam Sayfa, Yüksek Çözünürlüklü)}
+
+\begin{figure}[H]
+  \centering
+  % Yüksek çözünürlüklü tam sayfa Gantt Chart görselinin adı (örn: gantt_tam_sayfa.png)
+  \includegraphics[width=\textwidth]{gannt.png}
+  \caption{57 Günlük Proje Zaman Planı ve Kritik Yol Takvimi (Gantt Chart)}
+  \label{fig:ek_gantt}
+\end{figure}
+
+\subsection*{Ek-C: Test Fotoğrafları ve Prototip Görselleri}
+
+
+\begin{figure}[H]
+  \centering
+  
+  % --- Birinci Fotoğraf (Sol Üst) ---
+  \begin{minipage}[t]{0.45\textwidth}
+    \centering
+    \includegraphics[width=\textwidth]{foto1.png}\\[4pt] % Satır atlama ve boşluk eklendi
+    {\small \textbf{a) Mekanik Şasi ve Atış Mekanizması Montajı}}
+    \label{fig:test_sasi}
+  \end{minipage}
+  \hfill
+  % --- İkinci Fotoğraf (Sağ Üst) ---
+  \begin{minipage}[t]{0.45\textwidth}
+    \centering
+    \includegraphics[width=\textwidth]{foto2.png}\\[4pt] % Satır atlama ve boşluk eklendi
+    {\small \textbf{b) Mekanik Şasi ve Atış Mekanizması Montajı Farklı Açıdan}}
+    \label{fig:test_sensor}
+  \end{minipage}
+
+  \vspace{15pt} % Üst satır ile alt satır arasında dikey boşluk
+
+  % --- Üçüncü Fotoğraf (Sol Alt) ---
+  \begin{minipage}[t]{0.45\textwidth}
+    \centering
+    % Dikey fotoğraflar için yükseklik kısıtlaması ve oran koruma
+    \includegraphics[width=\textwidth, height=9cm, keepaspectratio]{foto3.png}\\[4pt] % KAYMAYI ÖNLEYEN KISIM
+    {\small \textbf{c) Atış Mekanizması Eklenmeden Önce}}
+    \label{fig:test_pota}
+  \end{minipage}
+  \hfill
+  % --- Dördüncü Fotoğraf (Sağ Alt) ---
+  \begin{minipage}[t]{0.45\textwidth}
+    \centering
+    % Dikey fotoğraflar için yükseklik kısıtlaması ve oran koruma
+    \includegraphics[width=\textwidth, height=9cm, keepaspectratio]{foto4.png}\\[4pt] % KAYMAYI ÖNLEYEN KISIM
+    {\small \textbf{d) Sensörler Entegre Edilmiş Sistem}}
+    \label{fig:test_saha}
+  \end{minipage}
+
+  \vspace{10pt} % Alt fotoğraflar ile ana başlık arasında boşluk
+  
+  % --- Tüm Bloğun Ana Başlığı ---
+  \caption{Mekanik Şasi Montajı, Sensör Kalibrasyon Düzenekleri ve Saha Testi Görselleri}
+  \label{fig:ek_testler}
+\end{figure}
+
+
+\end{document}

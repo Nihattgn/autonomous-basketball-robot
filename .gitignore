@@ -1,0 +1,8 @@
+.pio/
+.cache/
+.vscode/
+*.aux
+*.log
+*.synctex.gz
+*.toc
+*.out

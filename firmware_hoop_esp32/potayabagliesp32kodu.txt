@@ -1,0 +1,105 @@
+#include <WiFi.h>
+#include <HTTPClient.h>
+
+#define SENSOR_PIN 23   // LM393 DO pini
+
+const char* ssid = "BasketBot";
+const char* password = "12345678";
+
+const char* basketUrl = "http://192.168.4.1/basket";
+
+const int TRIGGER_STATE = HIGH;   // Sizde top geçince 1 okuyordu
+
+const unsigned long blockConfirmTime = 30;   // ms
+const unsigned long cooldownTime = 1000;     // ms
+
+bool blockingStarted = false;
+bool basketAlreadyCounted = false;
+
+unsigned long blockStartTime = 0;
+unsigned long lastBasketTime = 0;
+
+void sendBasketToMainESP() {
+  if (WiFi.status() != WL_CONNECTED) {
+    Serial.println("WiFi bagli degil, tekrar baglaniliyor...");
+    WiFi.begin(ssid, password);
+    return;
+  }
+
+  HTTPClient http;
+  http.begin(basketUrl);
+
+  int httpCode = http.GET();
+
+  if (httpCode > 0) {
+    Serial.print("Ana ESP cevabi: ");
+    Serial.println(httpCode);
+
+    String payload = http.getString();
+    Serial.print("Payload: ");
+    Serial.println(payload);
+  } 
+  else {
+    Serial.print("HTTP hata: ");
+    Serial.println(httpCode);
+  }
+
+  http.end();
+}
+
+void setup() {
+  Serial.begin(115200);
+  pinMode(SENSOR_PIN, INPUT);
+
+  Serial.println("Pota ESP basliyor...");
+  Serial.println("BasketBot WiFi agina baglaniliyor...");
+
+  WiFi.mode(WIFI_STA);
+  WiFi.begin(ssid, password);
+
+  unsigned long startAttemptTime = millis();
+
+  while (WiFi.status() != WL_CONNECTED && millis() - startAttemptTime < 15000) {
+    delay(500);
+    Serial.print(".");
+  }
+
+  Serial.println();
+
+  if (WiFi.status() == WL_CONNECTED) {
+    Serial.println("WiFi baglandi.");
+    Serial.print("Pota ESP IP: ");
+    Serial.println(WiFi.localIP());
+  } 
+  else {
+    Serial.println("WiFi baglanamadi. Ana ESP acik mi kontrol et.");
+  }
+
+  Serial.println("Basket algilama sistemi hazir.");
+}
+
+void loop() {
+  int sensorValue = digitalRead(SENSOR_PIN);
+
+  if (sensorValue == TRIGGER_STATE) {
+    if (!blockingStarted) {
+      blockingStarted = true;
+      blockStartTime = millis();
+    }
+
+    if ((millis() - blockStartTime >= blockConfirmTime) &&
+        (millis() - lastBasketTime >= cooldownTime) &&
+        !basketAlreadyCounted) {
+
+      Serial.println("Top Basket Oldu!");
+      sendBasketToMainESP();
+
+      basketAlreadyCounted = true;
+      lastBasketTime = millis();
+    }
+  } 
+  else {
+    blockingStarted = false;
+    basketAlreadyCounted = false;
+  }
+}
